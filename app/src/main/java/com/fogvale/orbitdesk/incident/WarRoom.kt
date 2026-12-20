@@ -19,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
@@ -108,48 +110,73 @@ private fun Action(label: String, click: () -> Unit) {
     }
 }
 
+private val deskButtonPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+
+@Composable
+fun deskHeadingStyle(): TextStyle =
+    PicoTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp)
+
+@Composable
+private fun deskTileTitleStyle(): TextStyle =
+    PicoTheme.typography.titleMedium.copy(fontSize = 21.sp, lineHeight = 26.sp)
+
+@Composable
+fun DeskBody(label: String, color: Color = PicoTheme.colorScheme.labelSecondary) {
+    Text(label, style = PicoTheme.typography.bodyLarge.copy(fontSize = 21.sp, lineHeight = 26.sp), color = color)
+}
+
+@Composable
+fun DeskAction(label: String, click: () -> Unit) {
+    Button(onClick = click, size = ButtonDefaults.Regular, contentPadding = deskButtonPadding) {
+        Text(label, style = PicoTheme.typography.labelLarge.copy(fontSize = 21.sp, lineHeight = 24.sp))
+    }
+}
+
 @Composable
 fun IncidentDesk(room: Room) {
     val state = room.observe()
     val nav = LocalSpatialNavigator.current
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 room.incidents.forEach { incident ->
                     val prefix = if (incident == state.incident) "✓ " else ""
-                    Action(prefix + incident.title) { room.select(incident) }
+                    DeskAction(prefix + incident.title) { room.select(incident) }
                 }
             }
-            Body(state.incident.source)
+            DeskBody(state.incident.sourceLabel())
         }
-        Action("Open war room") {
+        DeskAction("Open war room") {
             Panel.entries.forEach { nav.openWindowContainer(it.name, null, null) }
         }
     }
     Row(Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Body("Replay")
-        Text("${time.format(state.clock)} UTC", style = PicoTheme.typography.titleMedium)
-        Action("Previous") { room.change { it.previous() } }
-        Action(if (state.playing) "Pause" else "Play") {
+        DeskBody("Replay")
+        Text("${time.format(state.clock)} UTC", style = deskHeadingStyle())
+        DeskAction("Previous") { room.change { it.previous() } }
+        DeskAction(if (state.playing) "Pause" else "Play") {
             room.change { if (it.playing) it.pause() else it.play() }
         }
-        Action("Next") { room.change { it.next() } }
-        Action("×${state.speed.factor}") {
+        DeskAction("Next") { room.change { it.next() } }
+        DeskAction("×${state.speed.factor}") {
             room.change { it.copy(speed = Speed.entries[(it.speed.ordinal + 1) % Speed.entries.size]) }
         }
-        Action("All services") { room.change { it.copy(selected = null) } }
+        DeskAction("All services") { room.change { it.copy(selected = null) } }
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min = 1024.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         state.impacts.forEach { (name, impact) ->
-            ServiceTile(name, impact, state.selected == name, Modifier.width(196.dp)) {
+            ServiceTile(name, impact, state.selected == name, Modifier.weight(1f)) {
                 room.change { it.copy(selected = if (name == it.selected) null else name) }
             }
         }
     }
     val last = state.logs.firstOrNull()
-    Body(last?.let { "${it.stamp()}   ${it.service}   ·   ${it.text}" }
+    DeskBody(last?.let { "${it.stamp()}   ${it.service}   ·   ${it.text}" }
         ?: "No events yet for ${state.selected}")
 }
 
@@ -183,11 +210,11 @@ private fun ServiceTile(name: String, impact: Impact, selected: Boolean, modifie
         modifier.clip(shape).background(Color.White).background(tint.copy(alpha = alpha))
             .border(if (selected || hovered) 3.dp else 1.dp, outline, shape)
             .hoverable(interactions)
-            .spatialHoverEffect().clickable(onClick = click).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .spatialHoverEffect().clickable(onClick = click).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(name, color = Color.Black, style = PicoTheme.typography.bodyMedium)
-        Body(impact.name, tint)
+        Text(name, color = Color.Black, style = deskTileTitleStyle())
+        DeskBody(impact.name, tint)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.fogvale.orbitdesk.incident
 
+import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
 import org.json.JSONArray
@@ -37,6 +38,17 @@ data class Incident(
     val runbook: List<String>,
     val runbookSection: String,
 ) {
+    fun sourceLabel(): String {
+        val host = runCatching { URI(source).host }.getOrNull()?.lowercase()?.removePrefix("www.")
+            ?: return "Source: $source"
+        val provider = when {
+            "cloudflare" in host -> "Cloudflare"
+            host == "aws.amazon.com" || host.endsWith(".aws.amazon.com") -> "AWS"
+            else -> host
+        }
+        return "Source: $provider postmortem"
+    }
+
     companion object {
         private fun JSONArray.labels() = List(length()) { getString(it) }.also {
             require(it.isNotEmpty() && it.all(String::isNotBlank) && it.distinct() == it)

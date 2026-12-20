@@ -75,4 +75,11 @@ class IncidentTest {
     @Test fun emptyChecklist() = assertTrue(Checklist.decode(null, 4).isEmpty())
     @Test fun ignoresStaleItems() = assertEquals(setOf(1), Checklist.decode("1,1,-1,4,bad", 4))
     @Test fun roundTrip() = assertEquals(setOf(3, 0), Checklist.decode(Checklist.encode(setOf(3, 0)), 4))
+    @Test fun shortSourceLabels() {
+        assertEquals("Source: Cloudflare postmortem", data.sourceLabel())
+        val aws = Incident.parse(File("src/main/assets/incidents/aws-us-east-1-2025-10.json").readText())
+        assertEquals("Source: AWS postmortem", aws.sourceLabel())
+        assertEquals("Source: status.example.com postmortem",
+            data.copy(source = "https://www.status.example.com/2026").sourceLabel())
+    }
 }

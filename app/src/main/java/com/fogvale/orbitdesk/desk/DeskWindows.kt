@@ -4,8 +4,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.fogvale.orbitdesk.incident.DeskAction
+import com.fogvale.orbitdesk.incident.DeskBody
 import com.fogvale.orbitdesk.incident.IncidentDesk
 import com.fogvale.orbitdesk.incident.Room
+import com.fogvale.orbitdesk.incident.deskHeadingStyle
 import com.fogvale.orbitdesk.incident.focusOutline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Button
-import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TextField
@@ -90,11 +92,12 @@ fun DeskPage() {
     val navigator = LocalSpatialNavigator.current
     val now = rememberClock(DeskState.timer)
     Column(
-        Modifier.fillMaxSize().focusOutline().verticalScroll(rememberScrollState()).padding(28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxSize().focusOutline().verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IncidentDesk(DeskState.room)
-        Text("Tools    ·    Timer: " + DeskState.timer.label(now), style = PicoTheme.typography.titleMedium)
+        Text("Tools    ·    Timer: " + DeskState.timer.label(now), style = deskHeadingStyle())
         ToolRow("Notes", "A scratchpad beside the desk", NOTES_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
         ToolRow("Focus timer", "25-minute countdown", TIMER_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
     }
@@ -108,13 +111,17 @@ private fun ToolRow(
     open: (String, String?, android.os.Bundle?) -> Unit,
     close: (String, String?) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = PicoTheme.typography.titleMedium)
-            Text(hint, color = PicoTheme.colorScheme.labelSecondary)
+            Text(title, style = deskHeadingStyle())
+            DeskBody(hint)
         }
-        Button(onClick = { open(id, null, null) }, size = ButtonDefaults.Small) { Text("Open") }
-        Button(onClick = { close(id, null) }, size = ButtonDefaults.Small) { Text("Close") }
+        DeskAction("Open") { open(id, null, null) }
+        DeskAction("Close") { close(id, null) }
     }
 }
 
