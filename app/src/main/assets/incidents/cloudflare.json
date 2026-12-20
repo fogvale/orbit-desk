@@ -1,0 +1,293 @@
+{
+  "title": "Cloudflare outage · 18 Nov 2025",
+  "source": "https://blog.cloudflare.com/18-november-2025-outage/",
+  "retrieved": "2026-12-19",
+  "services": [
+    "Bot Management",
+    "Core proxy",
+    "Workers KV",
+    "Access",
+    "Dashboard"
+  ],
+  "events": [
+    {
+      "id": "E1",
+      "utc": "2025-11-18T11:05:00Z",
+      "service": "Bot Management",
+      "severity": "Info",
+      "text": "Database permissions changed.",
+      "paraphrase": true,
+      "section": "Timeline · 11:05",
+      "timeApprox": false,
+      "quote": "Database access control change deployed.",
+      "tags": [
+        "config-change"
+      ]
+    },
+    {
+      "id": "E2",
+      "utc": "2025-11-18T11:20:00Z",
+      "service": "Core proxy",
+      "severity": "Error",
+      "text": "Core traffic delivery faltered.",
+      "paraphrase": true,
+      "impact": "Affected",
+      "section": "Opening paragraph · 11:20 UTC",
+      "timeApprox": false,
+      "tags": [
+        "error-spike"
+      ]
+    },
+    {
+      "id": "E3",
+      "utc": "2025-11-18T11:20:00Z",
+      "service": "Access",
+      "severity": "Error",
+      "text": "New authentications failed widely. Existing sessions held.",
+      "paraphrase": true,
+      "impact": "Affected",
+      "timeApprox": true,
+      "section": "The outage · Access",
+      "tags": [
+        "error-spike",
+        "dependency"
+      ],
+      "dependsOn": "Core proxy"
+    },
+    {
+      "id": "E4",
+      "utc": "2025-11-18T11:28:00Z",
+      "service": "Core proxy",
+      "severity": "Error",
+      "text": "Customer HTTP requests showed errors.",
+      "paraphrase": true,
+      "section": "Timeline · 11:28",
+      "timeApprox": false,
+      "tags": [
+        "error-spike"
+      ]
+    },
+    {
+      "id": "E5",
+      "utc": "2025-11-18T11:30:00Z",
+      "service": "Dashboard",
+      "severity": "Error",
+      "text": "Dashboard availability dropped.",
+      "paraphrase": true,
+      "impact": "Affected",
+      "section": "Other impact during the incident",
+      "timeApprox": false,
+      "tags": [
+        "error-spike",
+        "dependency"
+      ],
+      "dependsOn": "Workers KV"
+    },
+    {
+      "id": "E6",
+      "utc": "2025-11-18T11:31:00Z",
+      "service": "Core proxy",
+      "severity": "Info",
+      "text": "Automated testing detected trouble.",
+      "paraphrase": true,
+      "section": "Timeline · 11:32–13:05",
+      "timeApprox": false,
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "E7",
+      "utc": "2025-11-18T11:32:00Z",
+      "service": "Workers KV",
+      "severity": "Error",
+      "text": "Engineers investigated KV errors and traffic.",
+      "paraphrase": true,
+      "impact": "Affected",
+      "section": "Timeline · 11:32–13:05",
+      "timeApprox": false,
+      "tags": [
+        "error-spike",
+        "dependency"
+      ],
+      "dependsOn": "Core proxy"
+    },
+    {
+      "id": "E8",
+      "utc": "2025-11-18T11:35:00Z",
+      "service": "Workers KV",
+      "severity": "Info",
+      "text": "Responders set up an incident call.",
+      "paraphrase": true,
+      "section": "Timeline · 11:32–13:05",
+      "timeApprox": false,
+      "tags": [
+        "response"
+      ]
+    },
+    {
+      "id": "E9",
+      "utc": "2025-11-18T13:05:00Z",
+      "service": "Workers KV",
+      "severity": "Recovery",
+      "text": "Switching proxy versions reduced KV impact.",
+      "paraphrase": true,
+      "impact": "Improving",
+      "section": "Timeline · 13:05",
+      "timeApprox": false,
+      "tags": [
+        "mitigation",
+        "recovery"
+      ]
+    },
+    {
+      "id": "E10",
+      "utc": "2025-11-18T13:05:00Z",
+      "service": "Access",
+      "severity": "Recovery",
+      "text": "Access also benefited from the bypass.",
+      "paraphrase": true,
+      "impact": "Improving",
+      "section": "Timeline · 13:05",
+      "timeApprox": false,
+      "tags": [
+        "mitigation",
+        "recovery"
+      ]
+    },
+    {
+      "id": "E11",
+      "utc": "2025-11-18T13:10:00Z",
+      "service": "Dashboard",
+      "severity": "Recovery",
+      "text": "Dashboard availability returned.",
+      "paraphrase": true,
+      "impact": "Restored",
+      "section": "Other impact during the incident",
+      "timeApprox": false,
+      "tags": [
+        "recovery"
+      ]
+    },
+    {
+      "id": "E12",
+      "utc": "2025-11-18T13:37:00Z",
+      "service": "Bot Management",
+      "severity": "Warning",
+      "text": "Responders prioritized reverting the suspected configuration.",
+      "paraphrase": true,
+      "impact": "Affected",
+      "section": "Timeline · 13:37",
+      "timeApprox": false,
+      "tags": [
+        "response"
+      ]
+    },
+    {
+      "id": "E13",
+      "utc": "2025-11-18T14:24:00Z",
+      "service": "Bot Management",
+      "severity": "Info",
+      "text": "Configuration generation and distribution halted.",
+      "paraphrase": true,
+      "section": "Timeline · 14:24",
+      "timeApprox": false,
+      "tags": [
+        "mitigation"
+      ]
+    },
+    {
+      "id": "E14",
+      "utc": "2025-11-18T14:24:00Z",
+      "service": "Bot Management",
+      "severity": "Recovery",
+      "text": "An earlier configuration worked in testing.",
+      "paraphrase": true,
+      "section": "Timeline · 14:24 test",
+      "timeApprox": false,
+      "quote": "We observed successful recovery using the old version of the configuration file",
+      "tags": [
+        "rollback",
+        "recovery"
+      ]
+    },
+    {
+      "id": "E15",
+      "utc": "2025-11-18T14:30:00Z",
+      "service": "Bot Management",
+      "severity": "Recovery",
+      "text": "Corrected configuration rolled out worldwide.",
+      "paraphrase": true,
+      "impact": "Restored",
+      "section": "Timeline · 14:30",
+      "timeApprox": false,
+      "tags": [
+        "recovery"
+      ]
+    },
+    {
+      "id": "E16",
+      "utc": "2025-11-18T14:30:00Z",
+      "service": "Core proxy",
+      "severity": "Recovery",
+      "text": "Most core traffic normalized.",
+      "paraphrase": true,
+      "impact": "Improving",
+      "section": "Timeline · 14:30",
+      "timeApprox": false,
+      "tags": [
+        "recovery"
+      ]
+    },
+    {
+      "id": "E17",
+      "utc": "2025-11-18T14:40:00Z",
+      "service": "Dashboard",
+      "severity": "Warning",
+      "text": "Queued logins and retries slowed the dashboard.",
+      "paraphrase": true,
+      "impact": "Affected",
+      "section": "Other impact during the incident",
+      "timeApprox": false,
+      "tags": [
+        "error-spike"
+      ]
+    },
+    {
+      "id": "E18",
+      "utc": "2025-11-18T15:30:00Z",
+      "service": "Dashboard",
+      "severity": "Recovery",
+      "text": "More control plane concurrency restored availability.",
+      "paraphrase": true,
+      "impact": "Restored",
+      "timeApprox": true,
+      "section": "Other impact during the incident",
+      "tags": [
+        "recovery"
+      ]
+    },
+    {
+      "id": "E19",
+      "utc": "2025-11-18T17:06:00Z",
+      "service": "Core proxy",
+      "severity": "Recovery",
+      "text": "Following downstream restarts, all services operated normally.",
+      "paraphrase": true,
+      "impact": "Restored",
+      "allRestored": true,
+      "section": "Timeline · 17:06",
+      "timeApprox": false,
+      "tags": [
+        "recovery"
+      ]
+    }
+  ],
+  "runbook": [
+    "Validate internal configuration as strictly as external input.",
+    "Add global controls to disable features.",
+    "Limit resource use by crash reports.",
+    "Audit error handling in every core proxy module."
+  ],
+  "runbookSection": "Remediation and follow-up steps"
+}

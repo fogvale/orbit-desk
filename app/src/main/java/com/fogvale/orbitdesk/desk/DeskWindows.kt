@@ -2,6 +2,11 @@ package com.fogvale.orbitdesk.desk
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.fogvale.orbitdesk.incident.IncidentDesk
+import com.fogvale.orbitdesk.incident.Room
+import com.fogvale.orbitdesk.incident.focusOutline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
@@ -31,6 +37,8 @@ const val TIMER_ID = "Timer"
 
 /** State shared by all windows: they live in one process, so a plain holder is enough. */
 object DeskState {
+    lateinit var room: Room
+        private set
     private const val NOTE_KEY = "note"
     private const val TIMER_KEY = "timer"
     private var prefs: SharedPreferences? = null
@@ -42,6 +50,7 @@ object DeskState {
 
     /** Loads the saved note and timer; call once from Application.onCreate before any window opens. */
     fun restore(context: Context) {
+        room = Room(context)
         val stored = context.getSharedPreferences("desk", Context.MODE_PRIVATE)
         prefs = stored
         note = stored.getString(NOTE_KEY, "") ?: ""
@@ -81,18 +90,13 @@ fun DeskPage() {
     val navigator = LocalSpatialNavigator.current
     val now = rememberClock(DeskState.timer)
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxSize().focusOutline().verticalScroll(rememberScrollState()).padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("OrbitDesk", style = PicoTheme.typography.titleLarge)
-        Text(
-            "Open tools as separate windows around you. Move and resize each one on its own.",
-            style = PicoTheme.typography.bodyMedium,
-            color = PicoTheme.colorScheme.labelSecondary,
-        )
+        IncidentDesk(DeskState.room)
+        Text("Tools    ·    Timer: " + DeskState.timer.label(now), style = PicoTheme.typography.titleMedium)
         ToolRow("Notes", "A scratchpad beside the desk", NOTES_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
         ToolRow("Focus timer", "25-minute countdown", TIMER_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
-        Text("Timer: " + DeskState.timer.label(now),color = PicoTheme.colorScheme.labelSecondary)
     }
 }
 
@@ -136,7 +140,9 @@ fun TimerPage() {
         Text("Focus timer", style = PicoTheme.typography.titleMedium)
         Text(timer.label(now), style = PicoTheme.typography.titleLarge)
         if (timer.finished(now)) Text("Done. Take a break.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The timer sits left of the Desk. Keep both controls on its inner edge.
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (timer.running(now)) {
                 Button(onClick = { DeskState.updateTimer(timer.pause(System.currentTimeMillis())) }) { Text("Pause") }
             } else {

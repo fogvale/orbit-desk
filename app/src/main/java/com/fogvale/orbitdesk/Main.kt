@@ -3,6 +3,9 @@ package com.fogvale.orbitdesk
 import androidx.compose.ui.unit.dp
 import com.fogvale.orbitdesk.desk.DESK_ID
 import com.fogvale.orbitdesk.desk.DeskPage
+import com.fogvale.orbitdesk.desk.DeskState
+import com.fogvale.orbitdesk.incident.IncidentPanel
+import com.fogvale.orbitdesk.incident.Panel
 import com.fogvale.orbitdesk.desk.NOTES_ID
 import com.fogvale.orbitdesk.desk.NotesPage
 import com.fogvale.orbitdesk.desk.TIMER_ID
@@ -21,10 +24,29 @@ fun mainApp(scope: SpatialAppScope) =
         DefaultWindowContainer {
             PicoTheme { DeskPage() }
         }
+        Panel.entries.forEach { panel ->
+            WindowContainer(
+                id = panel.name,
+                form = Form.Planar,
+                defaultSize = if (panel == Panel.Triage) WindowContainerSize(width = 960.dp, height = 240.dp)
+                    else WindowContainerSize(width = 334.dp, height = 620.dp),
+                placement = {
+                    val desk = containers.firstOrNull { it.id == DESK_ID }
+                    when {
+                        desk == null -> Placement.none()
+                        panel == Panel.Logs -> Placement.left(desk, offset = 24.dp)
+                        panel == Panel.Runbook -> Placement.right(desk, offset = 24.dp)
+                        else -> Placement.top(desk, offset = 24.dp)
+                    }
+                },
+            ) {
+                PicoTheme { IncidentPanel(panel, DeskState.room) }
+            }
+        }
         WindowContainer(
             id = NOTES_ID,
             form = Form.Planar,
-            defaultSize = WindowContainerSize(width = 480.dp, height = 520.dp),
+            defaultSize = WindowContainerSize(width = 334.dp, height = 520.dp),
             placement = {
                 val desk = containers.firstOrNull { it.id == DESK_ID }
                 if (desk != null) Placement.right(desk, offset = 24.dp) else Placement.none()
@@ -35,7 +57,7 @@ fun mainApp(scope: SpatialAppScope) =
         WindowContainer(
             id = TIMER_ID,
             form = Form.Planar,
-            defaultSize = WindowContainerSize(width = 400.dp, height = 360.dp),
+            defaultSize = WindowContainerSize(width = 334.dp, height = 360.dp),
             placement = {
                 val desk = containers.firstOrNull { it.id == DESK_ID }
                 if (desk != null) Placement.left(desk, offset = 24.dp) else Placement.none()

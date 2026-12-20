@@ -1,0 +1,288 @@
+{
+  "title": "AWS us-east-1 · 19–20 Oct 2025",
+  "source": "https://aws.amazon.com/message/101925/",
+  "retrieved": "2026-12-19",
+  "services": [
+    "DynamoDB",
+    "EC2",
+    "NLB"
+  ],
+  "events": [
+    {
+      "id": "A1",
+      "utc": "2025-10-20T06:48:00Z",
+      "timeApprox": false,
+      "service": "DynamoDB",
+      "severity": "Error",
+      "text": "DNS failures blocked new connections.",
+      "paraphrase": true,
+      "section": "DynamoDB · Oct 19, 11:48 PM PDT",
+      "tags": [
+        "error-spike"
+      ],
+      "impact": "Affected"
+    },
+    {
+      "id": "A2",
+      "utc": "2025-10-20T06:48:00Z",
+      "timeApprox": false,
+      "service": "EC2",
+      "severity": "Error",
+      "text": "Fleet checks failed without DynamoDB. Running instances stayed healthy.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 19, 11:48 PM PDT",
+      "tags": [
+        "error-spike",
+        "dependency"
+      ],
+      "impact": "Affected",
+      "dependsOn": "DynamoDB"
+    },
+    {
+      "id": "A3",
+      "utc": "2025-10-20T07:38:00Z",
+      "timeApprox": true,
+      "service": "DynamoDB",
+      "severity": "Info",
+      "text": "Engineers traced the problem to DNS.",
+      "paraphrase": true,
+      "section": "DynamoDB · Oct 20, 12:38 AM PDT",
+      "tags": [
+        "detection"
+      ],
+      "quote": "our engineers had identified DynamoDB’s DNS state as the source of the outage."
+    },
+    {
+      "id": "A4",
+      "utc": "2025-10-20T08:15:00Z",
+      "timeApprox": true,
+      "service": "DynamoDB",
+      "severity": "Recovery",
+      "text": "Temporary fixes reconnected some internal clients.",
+      "paraphrase": true,
+      "section": "DynamoDB · Oct 20, 01:15 AM PDT",
+      "tags": [
+        "mitigation",
+        "recovery"
+      ],
+      "impact": "Improving"
+    },
+    {
+      "id": "A5",
+      "utc": "2025-10-20T09:25:00Z",
+      "timeApprox": true,
+      "service": "DynamoDB",
+      "severity": "Recovery",
+      "text": "DNS data was back in place.",
+      "paraphrase": true,
+      "section": "DynamoDB · Oct 20, 02:25 AM PDT",
+      "tags": [
+        "recovery"
+      ],
+      "impact": "Improving"
+    },
+    {
+      "id": "A6",
+      "utc": "2025-10-20T09:25:00Z",
+      "timeApprox": false,
+      "service": "EC2",
+      "severity": "Error",
+      "text": "Lease renewal resumed but launches hit capacity errors.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 02:25 AM PDT",
+      "tags": [
+        "error-spike"
+      ],
+      "impact": "Affected"
+    },
+    {
+      "id": "A7",
+      "utc": "2025-10-20T09:32:00Z",
+      "timeApprox": true,
+      "service": "DynamoDB",
+      "severity": "Recovery",
+      "text": "Replication caught up.",
+      "paraphrase": true,
+      "section": "DynamoDB · Oct 20, 02:32 AM PDT",
+      "tags": [
+        "recovery"
+      ],
+      "impact": "Improving"
+    },
+    {
+      "id": "A8",
+      "utc": "2025-10-20T09:40:00Z",
+      "timeApprox": false,
+      "service": "DynamoDB",
+      "severity": "Recovery",
+      "text": "Connections recovered as caches expired.",
+      "paraphrase": true,
+      "section": "DynamoDB · Oct 20, 02:40 AM PDT",
+      "tags": [
+        "recovery"
+      ],
+      "impact": "Restored"
+    },
+    {
+      "id": "A9",
+      "utc": "2025-10-20T11:14:00Z",
+      "timeApprox": false,
+      "service": "EC2",
+      "severity": "Info",
+      "text": "Engineers limited requests and restarted selected fleet managers.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 04:14 AM PDT",
+      "tags": [
+        "mitigation"
+      ]
+    },
+    {
+      "id": "A10",
+      "utc": "2025-10-20T12:28:00Z",
+      "timeApprox": true,
+      "service": "EC2",
+      "severity": "Recovery",
+      "text": "Leases recovered. Some launches succeeded.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 05:28 AM PDT",
+      "tags": [
+        "recovery"
+      ],
+      "impact": "Improving"
+    },
+    {
+      "id": "A11",
+      "utc": "2025-10-20T12:28:00Z",
+      "timeApprox": false,
+      "service": "EC2",
+      "severity": "Info",
+      "text": "Network updates resumed.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 05:28 AM PDT",
+      "tags": [
+        "response"
+      ]
+    },
+    {
+      "id": "A12",
+      "utc": "2025-10-20T12:30:00Z",
+      "timeApprox": false,
+      "service": "NLB",
+      "severity": "Error",
+      "text": "Delayed EC2 networking disrupted load balancer connections.",
+      "paraphrase": true,
+      "section": "Network Load Balancer (NLB) · Oct 20, 05:30 AM PDT",
+      "tags": [
+        "error-spike",
+        "dependency"
+      ],
+      "impact": "Affected",
+      "dependsOn": "EC2"
+    },
+    {
+      "id": "A13",
+      "utc": "2025-10-20T13:21:00Z",
+      "timeApprox": false,
+      "service": "EC2",
+      "severity": "Error",
+      "text": "Queued network updates slowed propagation.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 06:21 AM PDT",
+      "tags": [
+        "error-spike"
+      ],
+      "impact": "Affected"
+    },
+    {
+      "id": "A14",
+      "utc": "2025-10-20T13:52:00Z",
+      "timeApprox": false,
+      "service": "NLB",
+      "severity": "Info",
+      "text": "Monitoring detected unstable health checks.",
+      "paraphrase": true,
+      "section": "Network Load Balancer (NLB) · Oct 20, 06:52 AM PDT",
+      "tags": [
+        "detection"
+      ],
+      "quote": "Our monitoring systems detected this at 6:52 AM"
+    },
+    {
+      "id": "A15",
+      "utc": "2025-10-20T16:36:00Z",
+      "timeApprox": false,
+      "service": "NLB",
+      "severity": "Recovery",
+      "text": "Disabling automatic failover returned healthy capacity.",
+      "paraphrase": true,
+      "section": "Network Load Balancer (NLB) · Oct 20, 09:36 AM PDT",
+      "tags": [
+        "mitigation",
+        "recovery"
+      ],
+      "impact": "Improving"
+    },
+    {
+      "id": "A16",
+      "utc": "2025-10-20T17:36:00Z",
+      "timeApprox": true,
+      "service": "EC2",
+      "severity": "Recovery",
+      "text": "Network update delays normalized.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 10:36 AM PDT",
+      "tags": [
+        "recovery"
+      ],
+      "impact": "Improving"
+    },
+    {
+      "id": "A17",
+      "utc": "2025-10-20T18:23:00Z",
+      "timeApprox": false,
+      "service": "EC2",
+      "severity": "Info",
+      "text": "Engineers started easing request limits.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 11:23 AM PDT",
+      "tags": [
+        "mitigation"
+      ]
+    },
+    {
+      "id": "A18",
+      "utc": "2025-10-20T20:50:00Z",
+      "timeApprox": false,
+      "service": "EC2",
+      "severity": "Recovery",
+      "text": "APIs and launches recovered fully.",
+      "paraphrase": true,
+      "section": "Amazon EC2 · Oct 20, 01:50 PM PDT",
+      "tags": [
+        "recovery"
+      ],
+      "impact": "Restored"
+    },
+    {
+      "id": "A19",
+      "utc": "2025-10-20T21:09:00Z",
+      "timeApprox": false,
+      "service": "NLB",
+      "severity": "Recovery",
+      "text": "Automatic failover resumed.",
+      "paraphrase": true,
+      "section": "Network Load Balancer (NLB) · Oct 20, 02:09 PM PDT",
+      "tags": [
+        "recovery"
+      ],
+      "impact": "Restored"
+    }
+  ],
+  "runbookSection": "Other AWS Services · closing action items",
+  "runbook": [
+    "Guard DNS plan updates against races and invalid plans.",
+    "Cap NLB capacity loss during zone failover.",
+    "Test fleet lease recovery at scale.",
+    "Throttle propagation work according to queue depth."
+  ]
+}

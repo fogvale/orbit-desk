@@ -1,0 +1,6 @@
+# Codex settings for this repo. They live in git because ~/.codex/config.toml can be rewritten by the app.
+model_auto_compact_token_limit = 160000
+
+[agents]
+# The builder starts no subagents (AGENTS.md, shared rules).
+enabled = false
