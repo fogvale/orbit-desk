@@ -30,9 +30,16 @@ import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class Panel { Logs, Runbook, Triage }
+
+data class RoomState(val replay: Replay, val done: Set<Int>)
 
 class Room(context: Context) {
     // Retain the original preferences file so existing Cloudflare progress survives upgrades.
@@ -46,36 +53,114 @@ class Room(context: Context) {
         return Checklist.decode(prefs.getString(Checklist.key(incident), legacy), incident.runbook.size)
     }
 
-    private var anchor = Replay(incidents.first(), speed = Speed.Minute).next().play()
+    private fun initialReplay(incident: Incident): Replay =
+        if (incident == incidents.first()) Replay(incident, speed = Speed.Minute).next().play()
+        else Replay(incident, speed = Speed.Minute)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var observers = 0
+    private var tickerJob: Job? = null
+    private var pulseJob: Job? = null
+
+    private var anchor = initialReplay(incidents.first())
     private var since: Long? = null
-    var replay by mutableStateOf(anchor)
+    var state by mutableStateOf(RoomState(anchor, loadDone(anchor.incident)))
         private set
-    var done by mutableStateOf(loadDone(anchor.incident))
+    val replay: Replay get() = state.replay
+    val done: Set<Int> get() = state.done
+
+    var pulseAlpha by mutableFloatStateOf(.14f)
         private set
 
-    fun select(incident: Incident) {
-        if (incident == replay.incident) return
-        change { Replay(incident, speed = Speed.Minute) }
-        done = loadDone(incident)
+    var openPanels by mutableStateOf(emptySet<Panel>())
+        private set
+
+    fun panelOpened(panel: Panel) {
+        openPanels = openPanels + panel
     }
 
-    // All windows sample one monotonic origin. Opening another cannot multiply playback speed.
+    fun panelClosed(panel: Panel) {
+        openPanels = openPanels - panel
+    }
+
+    fun attachObserver() {
+        observers++
+        syncJobs()
+    }
+
+    fun detachObserver() {
+        observers = (observers - 1).coerceAtLeast(0)
+        syncJobs()
+    }
+
+    private fun syncJobs() {
+        if (observers > 0 && state.replay.playing) {
+            if (tickerJob?.isActive != true) {
+                tickerJob = scope.launch {
+                    while (state.replay.playing) {
+                        tick()
+                        delay(250)
+                    }
+                }
+            }
+        } else {
+            tickerJob?.cancel()
+            tickerJob = null
+        }
+        val hasAffected = state.replay.impacts.values.any { it == Impact.Affected }
+        if (observers > 0 && hasAffected) {
+            if (pulseJob?.isActive != true) {
+                pulseJob = scope.launch {
+                    while (true) {
+                        val phase = SystemClock.elapsedRealtime() % 1800 / 900f
+                        pulseAlpha = .12f + .2f * kotlin.math.abs(phase - 1f)
+                        delay(50)
+                    }
+                }
+            }
+        } else {
+            pulseJob?.cancel()
+            pulseJob = null
+            pulseAlpha = .14f
+        }
+    }
+
+    fun select(incident: Incident) {
+        if (incident == state.replay.incident) return
+        val next = initialReplay(incident)
+        anchor = next
+        since = SystemClock.elapsedRealtime()
+        state = RoomState(next, loadDone(incident))
+        syncJobs()
+    }
+
+    // All windows share one monotonic origin and one ticker coroutine.
     fun tick() {
         val now = SystemClock.elapsedRealtime()
         if (since == null) since = now
-        replay = anchor.advance(now - requireNotNull(since))
+        val next = anchor.advance(now - requireNotNull(since))
+        if (anchor.playing && !next.playing) {
+            anchor = next
+            since = now
+        }
+        state = state.copy(replay = next)
+        syncJobs()
     }
 
     fun change(action: (Replay) -> Replay) {
         tick()
-        anchor = action(replay)
+        anchor = action(state.replay)
         since = SystemClock.elapsedRealtime()
-        replay = anchor
+        state = state.copy(replay = anchor)
+        syncJobs()
     }
 
     fun toggle(index: Int) {
-        done = if (index in done) done - index else done + index
-        prefs.edit().putString(Checklist.key(replay.incident), Checklist.encode(done)).apply()
+        val incident = state.replay.incident
+        if (index !in incident.runbook.indices) return
+        val nextDone = if (index in state.done) state.done - index else state.done + index
+        state = state.copy(done = nextDone)
+        prefs.edit().putString(Checklist.key(incident), Checklist.encode(nextDone)).apply()
     }
 }
 
@@ -89,11 +174,9 @@ fun Modifier.focusOutline(): Modifier =
 
 @Composable
 private fun Room.observe(): Replay {
-    LaunchedEffect(this, replay.playing) {
-        while (replay.playing) {
-            tick()
-            delay(250)
-        }
+    DisposableEffect(this) {
+        attachObserver()
+        onDispose { detachObserver() }
     }
     return replay
 }
@@ -150,8 +233,21 @@ fun IncidentDesk(room: Room) {
             }
             DeskBody(state.incident.sourceLabel())
         }
-        DeskAction("Open war room") {
-            Panel.entries.forEach { nav.openWindowContainer(it.name, null, null) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (room.openPanels.size < Panel.entries.size) {
+                DeskAction("Open war room") {
+                    Panel.entries.forEach { panel ->
+                        if (panel !in room.openPanels) nav.openWindowContainer(panel.name, null, null)
+                    }
+                }
+            }
+            if (room.openPanels.isNotEmpty()) {
+                DeskAction("Close war room") {
+                    room.openPanels.toList().forEach { panel ->
+                        nav.closeWindowContainer(panel.name, null)
+                    }
+                }
+            }
         }
     }
     Row(Modifier.horizontalScroll(rememberScrollState()),
@@ -170,8 +266,10 @@ fun IncidentDesk(room: Room) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         state.impacts.forEach { (name, impact) ->
-            ServiceTile(name, impact, state.selected == name, Modifier.weight(1f)) {
-                room.change { it.copy(selected = if (name == it.selected) null else name) }
+            key(name) {
+                ServiceTile(name, impact, state.selected == name, room.pulseAlpha, Modifier.weight(1f)) {
+                    room.change { it.copy(selected = if (name == it.selected) null else name) }
+                }
             }
         }
     }
@@ -181,23 +279,21 @@ fun IncidentDesk(room: Room) {
 }
 
 @Composable
-private fun ServiceTile(name: String, impact: Impact, selected: Boolean, modifier: Modifier, click: () -> Unit) {
+private fun ServiceTile(
+    name: String,
+    impact: Impact,
+    selected: Boolean,
+    pulseAlpha: Float,
+    modifier: Modifier,
+    click: () -> Unit,
+) {
     val tint = when (impact) {
         Impact.Unknown -> Color(0xFF364659)
         Impact.Affected -> Color(0xFF821D12)
         Impact.Improving -> Color(0xFF714400)
         Impact.Restored -> Color(0xFF005339)
     }
-    var alpha by remember(impact) { mutableFloatStateOf(.14f) }
-    if (impact == Impact.Affected) {
-        LaunchedEffect(Unit) {
-            while (true) {
-                val phase = SystemClock.elapsedRealtime() % 1800 / 900f
-                alpha = .12f + .2f * kotlin.math.abs(phase - 1f)
-                delay(40)
-            }
-        }
-    }
+    val alpha = if (impact == Impact.Affected) pulseAlpha else .14f
     val shape = RoundedCornerShape(20.dp)
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -222,6 +318,10 @@ private fun Event.stamp() = (if (timeApprox) "≈" else "") + time.format(utc)
 
 @Composable
 fun IncidentPanel(panel: Panel, room: Room) {
+    DisposableEffect(panel) {
+        room.panelOpened(panel)
+        onDispose { room.panelClosed(panel) }
+    }
     val state = room.observe()
     val focus = state.selected ?: "All services"
     val impact = state.selected?.let { " · ${state.impacts[it]}" }.orEmpty()
@@ -273,7 +373,7 @@ fun IncidentPanel(panel: Panel, room: Room) {
                         ranked.forEachIndexed { index, h ->
                             Column {
                                 Text("${index + 1}. ${h.text}", style = PicoTheme.typography.bodyMedium)
-                                Body("Evidence in Logs   ·   ${h.evidence.joinToString()}")
+                                Body("Evidence in Logs   ·   ${state.evidenceLabels(h).joinToString()}")
                             }
                         }
                     }

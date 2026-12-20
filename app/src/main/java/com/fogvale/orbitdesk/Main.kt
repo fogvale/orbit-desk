@@ -49,7 +49,12 @@ fun mainApp(scope: SpatialAppScope) =
             defaultSize = WindowContainerSize(width = 334.dp, height = 520.dp),
             placement = {
                 val desk = containers.firstOrNull { it.id == DESK_ID }
-                if (desk != null) Placement.right(desk, offset = 24.dp) else Placement.none()
+                val timer = containers.firstOrNull { it.id == TIMER_ID }
+                when {
+                    timer != null -> Placement.right(timer, offset = 24.dp)
+                    desk != null -> Placement.bottom(desk, offset = 24.dp)
+                    else -> Placement.none()
+                }
             },
         ) {
             PicoTheme { NotesPage() }
@@ -60,7 +65,12 @@ fun mainApp(scope: SpatialAppScope) =
             defaultSize = WindowContainerSize(width = 334.dp, height = 360.dp),
             placement = {
                 val desk = containers.firstOrNull { it.id == DESK_ID }
-                if (desk != null) Placement.left(desk, offset = 24.dp) else Placement.none()
+                val notes = containers.firstOrNull { it.id == NOTES_ID }
+                when {
+                    notes != null -> Placement.left(notes, offset = 24.dp)
+                    desk != null -> Placement.bottom(desk, offset = 24.dp)
+                    else -> Placement.none()
+                }
             },
         ) {
             PicoTheme { TimerPage() }

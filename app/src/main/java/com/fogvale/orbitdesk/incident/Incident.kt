@@ -129,6 +129,18 @@ data class Replay(
         source.rank(visible).filter { h ->
             selected == null || visible.any { it.service == selected && it.id in h.evidence }
         }
+
+    fun evidenceLabels(hypothesis: Hypothesis): List<String> {
+        val byId = visible.associateBy { it.id }
+        return hypothesis.evidence.map { id ->
+            val event = byId[id]
+            if (selected != null && event != null && event.service != selected) {
+                "$id (${event.service})"
+            } else {
+                id
+            }
+        }
+    }
 }
 
 data class Hypothesis(val text: String, val evidence: List<String>)

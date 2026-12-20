@@ -45,4 +45,57 @@ class EvidenceTest {
         verify("aws-us-east-1-2025-10", "06:48" to listOf("A1", "A2"), "08:15" to listOf("A1", "A4"),
             "12:28" to listOf("A6", "A9", "A10"))
     }
+
+    @Test fun cloudflareDashboardDependencyFiresForWorkersKv() {
+        val replay = Replay(load("cloudflare"))
+        val at1132 = replay.scrub(replay.incident.events.indexOfFirst { it.id == "E7" })
+            .copy(selected = "Dashboard")
+        val hypotheses = at1132.hypotheses()
+        assertTrue(
+            "Expected Workers KV -> Dashboard dependency hypothesis",
+            hypotheses.any { it.evidence == listOf("E7", "E5") && "Workers KV" in it.text && "Dashboard" in it.text },
+        )
+    }
+
+    @Test fun awsMitigationNeverCitesPreRelapseRecoveryForEc2() {
+        val replay = Replay(load("aws-us-east-1-2025-10"))
+        val at1736 = replay.scrub(replay.incident.events.indexOfFirst { it.id == "A16" })
+            .copy(selected = "EC2")
+        assertFalse(
+            "Stale pre-relapse EC2 mitigation A6/A9/A10 should not appear after relapse A13",
+            at1736.hypotheses().any { it.evidence == listOf("A6", "A9", "A10") },
+        )
+        val at2050 = replay.scrub(replay.incident.events.indexOfFirst { it.id == "A18" })
+            .copy(selected = "EC2")
+        assertTrue(
+            "Fresh post-relapse EC2 mitigation A13/A17/A18 should appear at 20:50",
+            at2050.hypotheses().any { it.evidence == listOf("A13", "A17", "A18") },
+        )
+    }
+
+    @Test fun filteredEvidenceMarksCrossServiceIds() {
+        val cf = Replay(load("cloudflare"))
+        val kvAt1132 = cf.scrub(cf.incident.events.indexOfFirst { it.id == "E7" })
+            .copy(selected = "Workers KV")
+        val logIds = kvAt1132.logs.map { it.id }.toSet()
+        val hypotheses = kvAt1132.hypotheses()
+        assertTrue(hypotheses.isNotEmpty())
+        for (h in hypotheses) {
+            val labels = kvAt1132.evidenceLabels(h)
+            assertEquals(h.evidence.size, labels.size)
+            h.evidence.zip(labels).forEach { (id, label) ->
+                if (id in logIds) {
+                    assertEquals(id, label)
+                } else {
+                    val event = kvAt1132.visible.single { it.id == id }
+                    assertEquals("$id (${event.service})", label)
+                }
+            }
+        }
+        val dep = hypotheses.single { it.evidence == listOf("E4", "E7") }
+        assertEquals(listOf("E4 (Core proxy)", "E7"), kvAt1132.evidenceLabels(dep))
+
+        val unfiltered = kvAt1132.copy(selected = null)
+        assertEquals(listOf("E4", "E7"), unfiltered.evidenceLabels(dep))
+    }
 }

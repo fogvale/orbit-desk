@@ -11,11 +11,32 @@ data class FocusTimer(
     val pausedSeconds: Int = totalSeconds,
     val endsAtMillis: Long? = null,
 ) {
-    fun remainingSeconds(nowMillis: Long): Int =
-        endsAtMillis?.let { ((it - nowMillis + 999) / 1000).toInt().coerceIn(0, totalSeconds) } ?: pausedSeconds
+    val isIdle: Boolean get() = endsAtMillis == null && pausedSeconds == totalSeconds
+
+    fun remainingSeconds(nowMillis: Long): Int {
+        val end = endsAtMillis ?: return pausedSeconds
+        if (end <= nowMillis) return 0
+        val maxMillis = totalSeconds.toLong() * 1000L
+        val diff = end - nowMillis
+        if (diff < 0L || diff >= maxMillis) return totalSeconds
+        return ((diff + 999L) / 1000L).coerceIn(0L, totalSeconds.toLong()).toInt()
+    }
 
     fun finished(nowMillis: Long): Boolean = remainingSeconds(nowMillis) == 0
     fun running(nowMillis: Long): Boolean = endsAtMillis != null && !finished(nowMillis)
+
+    /** Resets an expired or out-of-range countdown back to idle so Desk never shows a stuck 00:00. */
+    fun reconcile(nowMillis: Long): FocusTimer {
+        val end = endsAtMillis
+        if (end != null) {
+            val maxMillis = totalSeconds.toLong() * 1000L
+            val diff = end - nowMillis
+            if (end <= nowMillis || diff < 0L || diff > maxMillis) return reset()
+        } else if (pausedSeconds == 0) {
+            return reset()
+        }
+        return this
+    }
 
     fun start(nowMillis: Long) =
         if (endsAtMillis != null || finished(nowMillis)) this else copy(endsAtMillis = nowMillis + pausedSeconds * 1000L)
@@ -34,13 +55,14 @@ data class FocusTimer(
 
     companion object {
         /** Reads [encode] output; anything malformed gives a fresh timer, never a crash. */
-        fun decode(raw: String?): FocusTimer {
+        fun decode(raw: String?, nowMillis: Long? = null): FocusTimer {
             val parts = raw?.split(',') ?: return FocusTimer()
             if (parts.size != 3) return FocusTimer()
             val total = parts[0].toIntOrNull()?.takeIf { it > 0 } ?: return FocusTimer()
             val paused = parts[1].toIntOrNull()?.takeIf { it in 0..total } ?: return FocusTimer()
             val endsAt = if (parts[2].isEmpty()) null else parts[2].toLongOrNull() ?: return FocusTimer()
-            return FocusTimer(total, paused, endsAt)
+            val timer = FocusTimer(total, paused, endsAt)
+            return if (nowMillis != null) timer.reconcile(nowMillis) else timer
         }
     }
 }

@@ -69,4 +69,42 @@ class FocusTimerTest {
             assertEquals(raw, FocusTimer(), FocusTimer.decode(raw))
         }
     }
+
+    @Test fun expiredTimerResetsToIdleAcrossRestart() {
+        val running = FocusTimer(totalSeconds = 60).start(t0)
+        assertFalse(running.isIdle)
+        val afterExpiry = t0 + 120_000L
+        val restored = FocusTimer.decode(running.encode(), nowMillis = afterExpiry)
+        assertEquals(FocusTimer(totalSeconds = 60), restored)
+        assertTrue(restored.isIdle)
+        assertFalse(restored.finished(afterExpiry))
+
+        val pausedAtZero = running.pause(afterExpiry)
+        assertEquals(FocusTimer(totalSeconds = 60), FocusTimer.decode(pausedAtZero.encode(), nowMillis = afterExpiry))
+
+        val stillRunning = FocusTimer.decode(running.encode(), nowMillis = t0 + 20_000L)
+        assertEquals(40, stillRunning.remainingSeconds(t0 + 20_000L))
+        assertFalse(stillRunning.isIdle)
+    }
+
+    @Test fun farPastOrCorruptEndsAtClampsWithoutIntOverflowAndResetsOnReconcile() {
+        val thirtyDaysMillis = 30L * 24 * 60 * 60 * 1000
+        val farPast = FocusTimer(totalSeconds = 25 * 60, endsAtMillis = t0 - thirtyDaysMillis)
+        assertEquals(0, farPast.remainingSeconds(t0))
+        assertTrue(farPast.finished(t0))
+        assertEquals(FocusTimer(totalSeconds = 25 * 60), farPast.reconcile(t0))
+
+        val minLong = FocusTimer(totalSeconds = 25 * 60, endsAtMillis = Long.MIN_VALUE)
+        assertEquals(0, minLong.remainingSeconds(t0))
+        assertEquals(FocusTimer(totalSeconds = 25 * 60), FocusTimer.decode(minLong.encode(), nowMillis = t0))
+
+        val maxLong = FocusTimer(totalSeconds = 25 * 60, endsAtMillis = Long.MAX_VALUE)
+        assertEquals(25 * 60, maxLong.remainingSeconds(t0))
+        assertEquals(25 * 60, maxLong.remainingSeconds(-10L))
+        assertEquals(FocusTimer(totalSeconds = 25 * 60), FocusTimer.decode(maxLong.encode(), nowMillis = t0))
+
+        val farFuture = FocusTimer(totalSeconds = 60, endsAtMillis = t0 + 10 * 60_000L)
+        assertEquals(60, farFuture.remainingSeconds(t0))
+        assertEquals(FocusTimer(totalSeconds = 60), FocusTimer.decode(farFuture.encode(), nowMillis = t0))
+    }
 }

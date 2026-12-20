@@ -56,7 +56,12 @@ object DeskState {
         val stored = context.getSharedPreferences("desk", Context.MODE_PRIVATE)
         prefs = stored
         note = stored.getString(NOTE_KEY, "") ?: ""
-        timer = FocusTimer.decode(stored.getString(TIMER_KEY, null))
+        val savedTimer = stored.getString(TIMER_KEY, null)
+        val restored = FocusTimer.decode(savedTimer, System.currentTimeMillis())
+        timer = restored
+        if (savedTimer != null && savedTimer != restored.encode()) {
+            stored.edit().putString(TIMER_KEY, restored.encode()).apply()
+        }
     }
 
     /** Updates the note and saves it, so it survives closing the window and restarting the app. */
@@ -70,6 +75,12 @@ object DeskState {
         timer = next
         prefs?.edit()?.putString(TIMER_KEY, next.encode())?.apply()
     }
+
+    /** Resets an expired or out-of-range countdown back to idle and persists the clean state. */
+    fun syncTimer(nowMillis: Long) {
+        val reconciled = timer.reconcile(nowMillis)
+        if (reconciled != timer) updateTimer(reconciled)
+    }
 }
 
 /** Wall-clock time that refreshes while the timer runs, so each open window redraws on its own. */
@@ -77,29 +88,43 @@ object DeskState {
 private fun rememberClock(timer: FocusTimer): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(timer) {
-        do {
-            now = System.currentTimeMillis()
-            delay(250)
-        } while (timer.running(now))
         now = System.currentTimeMillis()
+        while (timer.running(now)) {
+            delay(250)
+            now = System.currentTimeMillis()
+        }
+        DeskState.syncTimer(now)
     }
     return now
 }
 
-/** The launch window: opens and closes the tool windows that orbit it. */
+/** The launch window: hosts the incident war room and a compact Tools drawer. */
 @Composable
 fun DeskPage() {
     val navigator = LocalSpatialNavigator.current
-    val now = rememberClock(DeskState.timer)
+    val timer = DeskState.timer
+    val now = rememberClock(timer)
+    var toolsOpen by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().focusOutline().verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IncidentDesk(DeskState.room)
-        Text("Tools    ·    Timer: " + DeskState.timer.label(now), style = deskHeadingStyle())
-        ToolRow("Notes", "A scratchpad beside the desk", NOTES_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
-        ToolRow("Focus timer", "25-minute countdown", TIMER_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DeskAction(if (toolsOpen) "Hide tools" else "Tools") { toolsOpen = !toolsOpen }
+            if (!timer.isIdle) {
+                Text("Timer: ${timer.label(now)}", style = deskHeadingStyle())
+            }
+        }
+        if (toolsOpen) {
+            ToolRow("Notes", "A scratchpad below the desk", NOTES_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
+            ToolRow("Focus timer", "25-minute countdown", TIMER_ID, navigator::openWindowContainer, navigator::closeWindowContainer)
+        }
     }
 }
 
@@ -127,7 +152,7 @@ private fun ToolRow(
 
 @Composable
 fun NotesPage() {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().focusOutline().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Notes", style = PicoTheme.typography.titleMedium)
         TextField(
             value = DeskState.note,
@@ -143,11 +168,11 @@ fun NotesPage() {
 fun TimerPage() {
     val timer = DeskState.timer
     val now = rememberClock(timer)
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().focusOutline().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Focus timer", style = PicoTheme.typography.titleMedium)
         Text(timer.label(now), style = PicoTheme.typography.titleLarge)
         if (timer.finished(now)) Text("Done. Take a break.")
-        // The timer sits left of the Desk. Keep both controls on its inner edge.
+        // Keep both controls on the inner right edge for forward controller ray reach.
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (timer.running(now)) {

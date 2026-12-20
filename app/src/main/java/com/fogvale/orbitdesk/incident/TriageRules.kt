@@ -24,6 +24,7 @@ object TriageRules : HypothesisSource {
         }
         val mitigation = matches(recoveries) { recovery ->
             val service = recovery.service
+            if (errors.any { it.service == service && it.utc > recovery.utc }) return@matches null
             val error = errors.firstOrNull { it.service == service && it.utc < recovery.utc }
                 ?: return@matches null
             val action = newest.firstOrNull {
@@ -35,6 +36,13 @@ object TriageRules : HypothesisSource {
         val dependency = matches(errors.filter { Tag.Dependency in it.tags }) { error ->
             val upstream = errors.firstOrNull {
                 it.service == error.dependsOn && it.utc <= error.utc
+            } ?: errors.firstOrNull { candidate ->
+                // Allow an upstream error logged after downstream impact when the upstream's own
+                // documented dependency was already failing and the downstream had not recovered.
+                candidate.service == error.dependsOn &&
+                    recoveries.none { it.service == error.service && it.utc > error.utc && it.utc < candidate.utc } &&
+                    candidate.dependsOn != null &&
+                    errors.any { it.service == candidate.dependsOn && it.utc <= error.utc }
             } ?: return@matches null
             suggest("${upstream.service} failures may explain errors in ${error.service}.", upstream, error)
         }
